@@ -11,6 +11,13 @@ public class BookingSeat {
     private Long bookingId;
     private Long showtimeId;
     private String seatNo;
+    
+        protected BookingSeat() {}
 
+    public BookingSeat(Long bookingId, Long showtimeId, String seatNo) {
+        this.bookingId = bookingId;
+        this.showtimeId = showtimeId;
+        this.seatNo = seatNo;
+    }
     public String getSeatNo() { return seatNo; }
 }
