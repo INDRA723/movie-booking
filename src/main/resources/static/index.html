@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CineBook</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: "Segoe UI", Arial, sans-serif; color: #fff; min-height: 100vh;
+         background: radial-gradient(circle at top, #2a1b4a, #0b0b14 60%); }
+  header { display: flex; justify-content: space-between; align-items: center;
+           padding: 18px 6%; border-bottom: 1px solid #ffffff1a; }
+  .logo { font-size: 26px; font-weight: 800; cursor: pointer; }
+  .logo span { color: #ff3d71; }
+  main { max-width: 900px; margin: 0 auto; padding: 30px 20px 60px; }
+  .page { display: none; animation: fade .4s ease; }
+  .page.active { display: block; }
+  @keyframes fade { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+  h1 { font-size: 32px; margin-bottom: 6px; }
+  .sub { color: #a9a6bd; margin-bottom: 26px; }
+  button { font: inherit; color: inherit; border: 0; cursor: pointer; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 22px; }
+  .card { background: #ffffff0f; border-radius: 16px; overflow: hidden; text-align: left;
+          transition: transform .2s, box-shadow .2s; }
+  .card:hover { transform: translateY(-6px); box-shadow: 0 14px 30px #ff3d7140; }
+  .poster { height: 240px; display: flex; align-items: center; justify-content: center;
+            font-size: 72px; font-weight: 800; background: linear-gradient(135deg, #ff3d71, #6a3df0); }
+  .info { padding: 14px; }
+  .info small { display: block; color: #a9a6bd; margin-top: 4px; }
+  .show { display: block; width: 100%; text-align: left; padding: 18px 22px; margin-bottom: 12px;
+          border-radius: 14px; background: #ffffff0f; border: 1px solid #ffffff1a; }
+  .show:hover { border-color: #ff3d71; }
+  .show b { float: right; color: #ffcc4d; }
+  .back { background: none; color: #a9a6bd; margin-bottom: 18px; }
+  .screen { height: 34px; margin: 0 auto 8px; max-width: 420px; border-top: 5px solid #7ee8fa;
+            border-radius: 50% 50% 0 0; box-shadow: 0 -12px 28px #7ee8fa55; }
+  .screen-label { text-align: center; color: #a9a6bd; font-size: 12px; letter-spacing: 4px; margin-bottom: 22px; }
+  #seats { display: grid; grid-template-columns: repeat(5, 52px); gap: 12px; justify-content: center; }
+  .seat { height: 46px; border-radius: 12px 12px 6px 6px; background: #ffffff1f; transition: transform .15s; }
+  .seat:hover:not(:disabled) { transform: scale(1.1); }
+  .seat.selected { background: #ff3d71; box-shadow: 0 0 16px #ff3d71aa; }
+  .seat:disabled { background: #3a3847; color: #777; cursor: not-allowed; }
+  .legend { display: flex; gap: 20px; justify-content: center; margin: 22px 0; font-size: 13px; color: #a9a6bd; }
+  .legend i { display: inline-block; width: 14px; height: 14px; border-radius: 4px; margin-right: 6px; vertical-align: middle; }
+  .bar { display: flex; flex-wrap: wrap; gap: 14px; align-items: center; justify-content: space-between;
+         padding: 18px; border-radius: 16px; background: #ffffff0f; }
+  input { padding: 12px 14px; border-radius: 10px; border: 1px solid #ffffff33; background: #0b0b14; color: #fff; font: inherit; }
+  .primary { padding: 12px 28px; border-radius: 10px; font-weight: 700;
+             background: linear-gradient(90deg, #ff3d71, #ff8a3d); }
+  .primary:disabled { opacity: .4; cursor: not-allowed; }
+  #msg { text-align: center; color: #ffcc4d; margin-top: 14px; min-height: 22px; }
+  .ticket { max-width: 380px; margin: 0 auto 24px; background: #fff; color: #1a1a28; border-radius: 18px; overflow: hidden; }
+  .ticket h2 { padding: 20px; color: #fff; background: linear-gradient(90deg, #ff3d71, #6a3df0); }
+  .ticket p { display: flex; justify-content: space-between; gap: 14px; padding: 12px 20px; border-bottom: 1px dashed #ccc; }
+  .center { text-align: center; }
+</style>
+</head>
+<body>
+<header>
+  <div class="logo" id="logo">Cine<span>Book</span></div>
+  <div class="sub" style="margin:0">Book your seat in seconds</div>
+</header>
+
+<main>
+  <section class="page active" id="moviesPage">
+    <h1>Now Showing</h1>
+    <p class="sub">Pick a movie to see show times</p>
+    <div class="grid" id="movies"></div>
+  </section>
+
+  <section class="page" id="showsPage">
+    <button class="back" data-go="moviesPage">← Back to movies</button>
+    <h1 id="movieTitle"></h1>
+    <p class="sub">Choose a show</p>
+    <div id="shows"></div>
+  </section>
+
+  <section class="page" id="seatsPage">
+    <button class="back" data-go="showsPage">← Back to show times</button>
+    <h1 id="seatTitle"></h1>
+    <p class="sub" id="seatTime"></p>
+    <div class="screen"></div>
+    <div class="screen-label">SCREEN</div>
+    <div id="seats"></div>
+    <div class="legend">
+      <span><i style="background:#ffffff1f"></i>Available</span>
+      <span><i style="background:#ff3d71"></i>Selected</span>
+      <span><i style="background:#3a3847"></i>Booked</span>
+    </div>
+    <div class="bar">
+      <div><div id="picked">No seats selected</div><h2 id="total">₹0</h2></div>
+      <input id="name" placeholder="Your name" maxlength="100">
+      <button class="primary" id="book" disabled>Book now</button>
+    </div>
+  </section>
+
+  <section class="page center" id="donePage">
+    <h1>Booking confirmed 🎉</h1>
+    <p class="sub">Enjoy your movie</p>
+    <div class="ticket" id="ticket"></div>
+    <button class="primary" data-go="moviesPage">Book another</button>
+  </section>
+
+  <p id="msg"></p>
+</main>
+
+<script>
+const $ = id => document.getElementById(id);
+const selected = new Set();
+let movie, show;
+
+function el(tag, className, text) {
+  const node = document.createElement(tag);
+  if (className) node.className = className;
+  if (text !== undefined) node.textContent = text;
+  return node;
+}
+
+function go(page) {
+  document.querySelectorAll(".page").forEach(p => p.classList.toggle("active", p.id === page));
+  $("msg").textContent = "";
+}
+
+async function getJson(url) {
+  const res = await fetch(url);
+  if (!res.ok) throw new Error("Request failed");
+  return res.json();
+}
+
+const fail = () => $("msg").textContent = "Something went wrong. Is the server running?";
+
+const when = value => new Date(value).toLocaleString("en-IN",
+  { weekday: "short", day: "numeric", month: "short", hour: "numeric", minute: "2-digit" });
+
+async function loadMovies() {
+  const movies = await getJson("/movies");
+  $("movies").replaceChildren(...movies.map(m => {
+    const card = el("button", "card");
+    const info = el("div", "info");
+    info.append(el("strong", "", m.title), el("small", "", m.durationMin + " min"));
+    card.append(el("div", "poster", m.title.charAt(0).toUpperCase()), info);
+    card.onclick = () => openMovie(m).catch(fail);
+    return card;
+  }));
+}
+
+async function openMovie(m) {
+  movie = m;
+  const shows = await getJson(`/movies/${m.id}/showtimes`);
+  go("showsPage");
+  $("movieTitle").textContent = m.title;
+  $("shows").replaceChildren(...shows.map(s => {
+    const button = el("button", "show", when(s.startTime));
+    button.append(el("b", "", "₹" + s.price));
+    button.onclick = () => openShow(s).catch(fail);
+    return button;
+  }));
+  if (!shows.length) $("shows").textContent = "No shows yet.";
+}
+
+async function openShow(s) {
+  show = s;
+  go("seatsPage");
+  $("seatTitle").textContent = movie.title;
+  $("seatTime").textContent = when(s.startTime) + " · ₹" + s.price + " per seat";
+  await loadSeats();
+}
+
+async function loadSeats() {
+  selected.clear();
+  updateSummary();
+  $("seats").replaceChildren();
+  const booked = await getJson(`/showtimes/${show.id}/seats`);
+  const buttons = [];
+  for (const row of ["A", "B", "C", "D", "E"]) {
+    for (let n = 1; n <= 5; n++) {
+      const seat = row + n;
+      const button = el("button", "seat", seat);
+      button.disabled = booked.includes(seat);
+      button.onclick = () => {
+        selected.has(seat) ? selected.delete(seat) : selected.add(seat);
+        button.classList.toggle("selected", selected.has(seat));
+        updateSummary();
+      };
+      buttons.push(button);
+    }
+  }
+  $("seats").replaceChildren(...buttons);
+}
+
+function updateSummary() {
+  $("picked").textContent = selected.size ? "Seats: " + [...selected].join(", ") : "No seats selected";
+  $("total").textContent = "₹" + (selected.size * (show ? show.price : 0));
+  $("book").disabled = selected.size === 0;
+}
+
+async function book() {
+  const name = $("name").value.trim();
+  if (!name) { $("msg").textContent = "Please enter your name"; return; }
+  const seats = [...selected];
+  $("book").disabled = true;
+  const res = await fetch("/bookings", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ showtimeId: show.id, customerName: name, seats })
+  });
+  if (res.ok) {
+    const id = (await res.text()).replace(/\D/g, "");
+    showTicket(id, name, seats);
+  } else {
+    const message = res.status === 409 ? "Sorry, a seat was just taken. Pick again." : "Booking failed";
+    await loadSeats();
+    $("msg").textContent = message;
+  }
+}
+
+function showTicket(id, name, seats) {
+  const rows = [["Booking ID", "#" + id], ["Name", name], ["Show", when(show.startTime)],
+                ["Seats", seats.join(", ")], ["Total", "₹" + seats.length * show.price]];
+  $("ticket").replaceChildren(el("h2", "", movie.title), ...rows.map(([label, value]) => {
+    const line = el("p");
+    line.append(el("span", "", label), el("strong", "", value));
+    return line;
+  }));
+  go("donePage");
+}
+
+$("book").onclick = () => book().catch(() => { updateSummary(); fail(); });
+$("logo").onclick = () => go("moviesPage");
+document.querySelectorAll("[data-go]").forEach(b => b.onclick = () => go(b.dataset.go));
+loadMovies().catch(fail);
+</script>
+</body>
+</html>
